@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memory Cards Notes</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --accent: #38bdf8;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont; }
+
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #020617, #0f172a);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    header {
+      max-width: 900px;
+      margin: 0 auto 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    h1 { font-size: 1.6rem; margin: 0; }
+
+    button {
+      background: var(--accent);
+      color: #020617;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .grid {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, #020617, var(--card));
+      border-radius: var(--radius);
+      padding: 16px;
+      min-height: 140px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 10px 30px rgba(0,0,0,.4);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(0,0,0,.6);
+    }
+
+    .card textarea {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      resize: none;
+      outline: none;
+      font-size: .95rem;
+      flex: 1;
+    }
+
+    .card small {
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      margin-top: 80px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🧠 Memory Notes</h1>
+    <button onclick="addCard()">+ New Card</button>
+  </header>
+
+  <main class="grid" id="grid"></main>
+  <div class="empty" id="empty">No notes yet. Add your first memory card.</div>
+
+  <script>
+    const grid = document.getElementById('grid');
+    const empty = document.getElementById('empty');
+
+    let cards = JSON.parse(localStorage.getItem('cards') || '[]');
+    let view = 'latest'; // latest | previous
+
+    function save() {
+      localStorage.setItem('cards', JSON.stringify(cards));
+    }
+
+    function addCard(text = '') {
+      cards.push({ text, updated: Date.now() });
+      save();
+      render();
+    }
+
+    function updateCard(i, value) {
+      cards[i].text = value;
+      cards[i].updated = Date.now();
+      save();
+    }
+
+    function render() {
+      grid.innerHTML = '';
+      empty.style.display = cards.length ? 'none' : 'block';
+
+      let sorted = [...cards];
+      if (view === 'latest') {
+        sorted.sort((a, b) => b.updated - a.updated);
+      } else {
+        sorted.sort((a, b) => a.updated - b.updated);
+      }
+
+      sorted.forEach(card => {
+        const i = cards.indexOf(card);
+        const el = document.createElement('div');
+        el.className = 'card';
+
+        const ta = document.createElement('textarea');
+        ta.placeholder = 'Write your note…';
+        ta.value = card.text;
+        ta.oninput = e => updateCard(i, e.target.value);
+
+        const small = document.createElement('small');
+        small.textContent = 'Updated ' + new Date(card.updated).toLocaleDateString();
+
+        el.appendChild(ta);
+        el.appendChild(small);
+        grid.appendChild(el);
+      });
+    }
+
+    // iPhone / touch swipe support
+    let startX = 0;
+
+    document.addEventListener('touchstart', e => {
+      startX = e.touches[0].clientX;
+    });
+
+    document.addEventListener('touchend', e => {
+      const endX = e.changedTouches[0].clientX;
+      const diff = endX - startX;
+
+      if (Math.abs(diff) > 60) {
+        if (diff < 0) {
+          view = 'previous'; // swipe left
+        } else {
+          view = 'latest'; // swipe right
+        }
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
